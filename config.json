@@ -1,0 +1,19 @@
+{
+    "enabled": true,
+    "global_volume": 0.5,
+    "default_sound": "default_click.wav",
+    "key_mapping": {
+        "space": {
+            "sound": "space_thock.wav",
+            "volume": 1.0
+        },
+        "enter": {
+            "sound": "enter_thud.wav",
+            "volume": 1.0
+        },
+        "backspace": {
+            "sound": "backspace_tick.wav",
+            "volume": 1.0
+        }
+    }
+}
