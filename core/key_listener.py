@@ -56,7 +56,13 @@ class KeyListener(QObject):
         self._running = False
         if self._listener:
             self._listener.stop()
-            self._listener = None
+
+    def join(self, timeout=None):
+        """Wait for the listener thread to finish."""
+        if self._listener is not None:
+            self._listener.join(timeout=timeout)
+            if not self._listener.is_alive():
+                self._listener = None
 
     def is_running(self):
         return self._running and self._listener is not None and self._listener.is_alive()

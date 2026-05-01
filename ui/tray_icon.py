@@ -2,9 +2,18 @@
 System tray icon for ChicagoKeyboard.
 """
 
-from PySide6.QtWidgets import QSystemTrayIcon, QMenu, QMessageBox
-from PySide6.QtGui import QIcon, QAction, QPixmap, QPainter, QColor, QFont
+import os
+import sys
+
+from PySide6.QtWidgets import QSystemTrayIcon, QMenu
+from PySide6.QtGui import QIcon, QAction
 from PySide6.QtCore import QObject, Signal, Qt
+
+
+def get_resource_dir():
+    if getattr(sys, 'frozen', False):
+        return os.path.join(sys._MEIPASS, 'resources')
+    return os.path.join(os.path.dirname(os.path.dirname(__file__)), 'resources')
 
 
 class TrayIcon(QSystemTrayIcon):
@@ -16,15 +25,20 @@ class TrayIcon(QSystemTrayIcon):
         super().__init__(parent)
         self.setToolTip("ChicagoKeyboard")
 
-        # Build a simple icon programmatically (no external image needed)
-        pixmap = QPixmap(64, 64)
-        pixmap.fill(QColor("#2c3e50"))
-        painter = QPainter(pixmap)
-        painter.setPen(QColor("#ecf0f1"))
-        painter.setFont(QFont("Arial", 28, QFont.Bold))
-        painter.drawText(pixmap.rect(), Qt.AlignCenter, "CK")
-        painter.end()
-        self.setIcon(QIcon(pixmap))
+        icon_path = os.path.join(get_resource_dir(), 'app_icon.ico')
+        if os.path.exists(icon_path):
+            self.setIcon(QIcon(icon_path))
+        else:
+            # Fallback programmatic icon
+            from PySide6.QtGui import QPixmap, QPainter, QColor, QFont
+            pixmap = QPixmap(64, 64)
+            pixmap.fill(QColor("#2c3e50"))
+            painter = QPainter(pixmap)
+            painter.setPen(QColor("#ecf0f1"))
+            painter.setFont(QFont("Arial", 28, QFont.Bold))
+            painter.drawText(pixmap.rect(), Qt.AlignCenter, "CK")
+            painter.end()
+            self.setIcon(QIcon(pixmap))
 
         self.menu = QMenu()
 

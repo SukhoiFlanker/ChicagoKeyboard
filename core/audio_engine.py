@@ -37,9 +37,24 @@ class AudioEngine(QObject):
         global_volume = self.config.get_global_volume()
 
         effect = self._load(filename)
-        if effect.isLoaded() or effect.status() != QSoundEffect.Status.Error:
+
+        # QSoundEffect can enter Error state or its backend can die after
+        # prolonged use. If it's not healthy, discard and rebuild.
+        if not effect.isLoaded() or effect.status() == QSoundEffect.Status.Error:
+            self._cache.pop(filename, None)
+            effect = self._load(filename)
+
+        if effect.isLoaded() and effect.status() != QSoundEffect.Status.Error:
             effect.setVolume(global_volume * key_volume)
             effect.play()
+        else:
+            # Nuclear option: the whole audio backend may be stuck.
+            # Wipe the cache and try one last time.
+            self.refresh_cache()
+            effect = self._load(filename)
+            if effect.isLoaded():
+                effect.setVolume(global_volume * key_volume)
+                effect.play()
 
     def preload_defaults(self):
         """Pre-load default and mapped sounds to reduce first-play latency."""
@@ -59,5 +74,12 @@ class AudioEngine(QObject):
     def refresh_cache(self):
         """Clear cache so new imports are picked up on next play."""
         for effect in self._cache.values():
+            effect.deleteLater()
+        self._cache.clear()
+
+    def shutdown(self):
+        """Release all cached sound effects."""
+        for effect in self._cache.values():
+            effect.stop()
             effect.deleteLater()
         self._cache.clear()

@@ -1,6 +1,6 @@
 {
     "enabled": true,
-    "global_volume": 0.5,
+    "global_volume": 0.49,
     "default_sound": "default_click.wav",
     "key_mapping": {
         "space": {
