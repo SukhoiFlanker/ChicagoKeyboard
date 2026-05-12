@@ -74,6 +74,7 @@ class AudioEngine(QObject):
     def refresh_cache(self):
         """Clear cache so new imports are picked up on next play."""
         for effect in self._cache.values():
+            effect.stop()
             effect.deleteLater()
         self._cache.clear()
 

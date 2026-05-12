@@ -518,10 +518,15 @@ class Dashboard(QWidget):
         arrow_grid = QGridLayout(arrow_container)
         arrow_grid.setSpacing(6)
         arrow_grid.setContentsMargins(0, 0, 0, 0)
-        arrow_grid.addWidget(KeyButton("up", self.config, 1, self), 0, 1)
-        arrow_grid.addWidget(KeyButton("left", self.config, 1, self), 1, 0)
-        arrow_grid.addWidget(KeyButton("down", self.config, 1, self), 1, 1)
-        arrow_grid.addWidget(KeyButton("right", self.config, 1, self), 1, 2)
+        self._arrow_up = KeyButton("up", self.config, 1, self)
+        self._arrow_left = KeyButton("left", self.config, 1, self)
+        self._arrow_down = KeyButton("down", self.config, 1, self)
+        self._arrow_right = KeyButton("right", self.config, 1, self)
+
+        arrow_grid.addWidget(self._arrow_up, 0, 1)
+        arrow_grid.addWidget(self._arrow_left, 1, 0)
+        arrow_grid.addWidget(self._arrow_down, 1, 1)
+        arrow_grid.addWidget(self._arrow_right, 1, 2)
         arrow_row_layout.addWidget(arrow_container)
 
         # Main keyboard rows
@@ -539,6 +544,12 @@ class Dashboard(QWidget):
                 self._key_map[key] = btn
                 row_layout.addWidget(btn, int(wf * 10))
             keyboard_layout.addWidget(row_widget)
+
+        # Register arrow keys in the lookup map for highlight feedback
+        self._key_map["up"] = self._arrow_up
+        self._key_map["left"] = self._arrow_left
+        self._key_map["down"] = self._arrow_down
+        self._key_map["right"] = self._arrow_right
 
         keyboard_layout.addWidget(arrow_row_widget)
         content_layout.addWidget(keyboard_card)

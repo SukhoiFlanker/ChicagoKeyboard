@@ -7,8 +7,9 @@ from PySide6.QtCore import QObject, Signal
 from pynput import keyboard
 
 
-# Map character keys to friendly names used in the dashboard
+# Map character keys and pynput key names to friendly names used in the dashboard
 CHAR_TO_KEY_NAME = {
+    ' ': 'space',
     ',': 'comma',
     '.': 'period',
     '/': 'slash',
@@ -20,6 +21,13 @@ CHAR_TO_KEY_NAME = {
     ']': 'bracketright',
     '`': 'grave',
     '\\': 'backslash',
+    # pynput distinguishes left/right modifiers; we treat them as the same key
+    'shift_l': 'shift',
+    'shift_r': 'shift',
+    'ctrl_l': 'ctrl',
+    'ctrl_r': 'ctrl',
+    'alt_l': 'alt',
+    'alt_r': 'alt',
 }
 
 
