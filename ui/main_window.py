@@ -5,7 +5,7 @@ Main application window that hosts the Dashboard.
 import os
 import sys
 
-from PySide6.QtWidgets import QMainWindow
+from PySide6.QtWidgets import QMainWindow, QSystemTrayIcon
 from PySide6.QtGui import QIcon
 from PySide6.QtCore import Signal
 
@@ -20,6 +20,7 @@ def get_resource_dir():
 
 class MainWindow(QMainWindow):
     close_requested = Signal()
+    hidden_to_tray = Signal()
 
     def __init__(self, config_manager, parent=None):
         super().__init__(parent)
@@ -93,5 +94,11 @@ class MainWindow(QMainWindow):
             pass
 
     def closeEvent(self, event):
-        event.accept()
-        self.close_requested.emit()
+        if QSystemTrayIcon.isSystemTrayAvailable():
+            event.ignore()
+            self.hide()
+            self.hidden_to_tray.emit()
+        else:
+            # Do not leave an inaccessible background process without a tray.
+            event.accept()
+            self.close_requested.emit()

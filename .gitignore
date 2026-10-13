@@ -19,6 +19,8 @@ config.json
 .idea/
 *.swp
 *.swo
+.pytest_cache/
+.venv/
 
 # OS
 .DS_Store

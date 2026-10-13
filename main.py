@@ -120,7 +120,10 @@ class AppController(QObject):
     """Orchestrates config, audio, listener, and UI with robust lifecycle."""
 
     def __init__(self, single_instance_lock=None):
+        # Qt must exist before creating any QObject or multimedia resources.
+        app = QApplication.instance() or QApplication(sys.argv)
         super().__init__()
+        self.app = app
         self._shutting_down = False
         self._single_instance_handle = single_instance_lock
 
@@ -141,7 +144,6 @@ class AppController(QObject):
         self.listener.key_pressed.connect(self._on_key_pressed)
 
         # Qt Application
-        self.app = QApplication(sys.argv)
         self.app.setQuitOnLastWindowClosed(False)
 
         # Set application-wide icon so the taskbar shows it correctly
@@ -180,7 +182,10 @@ class AppController(QObject):
         self.tray.toggle_sounds.connect(self._set_enabled)
         self.tray.quit_app.connect(self._shutdown)
         self.window.close_requested.connect(self._shutdown)
+        self.window.hidden_to_tray.connect(self.tray.show_welcome)
         self.window.dashboard.settings_changed.connect(self._on_settings_changed)
+        self.window.dashboard.sounds_changed.connect(self._on_sounds_changed)
+        self.audio.load_failed.connect(self._on_audio_error)
 
         # Ensure cleanup on exit
         self.app.aboutToQuit.connect(self._on_about_to_quit)
@@ -243,8 +248,17 @@ class AppController(QObject):
 
     def _on_settings_changed(self):
         self.tray.set_sounds_enabled(self.config.is_enabled())
+        self.audio.preload_defaults()
+
+    def _on_sounds_changed(self):
         self.audio.refresh_cache()
         self.audio.preload_defaults()
+
+    def _on_audio_error(self, filename):
+        self.tray.showMessage(
+            "Audio unavailable",
+            f"Could not play '{filename}'. Please reimport it using Import Audio.",
+        )
 
     def _shutdown(self):
         """Graceful shutdown: stop listener, clean resources, exit."""

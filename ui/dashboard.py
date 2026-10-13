@@ -1,7 +1,6 @@
 """Dashboard widget with clean, minimal light theme."""
 
 import os
-import shutil
 from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QGridLayout, QLabel, QPushButton,
     QSlider, QComboBox, QFileDialog, QDialog, QDialogButtonBox,
@@ -11,6 +10,7 @@ from PySide6.QtCore import Qt, Signal, QTimer
 from PySide6.QtGui import QFont
 
 from core.config import CONFIGURABLE_KEYS
+from core.audio_import import import_audio
 
 
 # ── Global Clean Light Styles ──
@@ -110,6 +110,8 @@ QMessageBox QLabel {
 
 
 class KeyConfigDialog(QDialog):
+    sounds_changed = Signal()
+
     def __init__(self, key, config_manager, parent=None):
         super().__init__(parent)
         self.key = key
@@ -230,11 +232,11 @@ class KeyConfigDialog(QDialog):
     def _import_audio(self):
         path, _ = QFileDialog.getOpenFileName(
             self, "Import Audio File", "",
-            "Audio Files (*.wav *.mp3 *.ogg *.flac);;All Files (*.*)"
+            "Audio Files (*.wav *.mp3 *.ogg *.flac)"
         )
         if not path:
             return
-        filename = os.path.basename(path)
+        filename = os.path.splitext(os.path.basename(path))[0] + ".wav"
         dest = self.config.resolve_sound_path(filename)
         if os.path.exists(dest):
             reply = QMessageBox.question(
@@ -244,8 +246,9 @@ class KeyConfigDialog(QDialog):
             if reply != QMessageBox.Yes:
                 return
         try:
-            shutil.copy2(path, dest)
+            import_audio(path, dest)
             self._refresh_sound_list(filename)
+            self.sounds_changed.emit()
             QMessageBox.information(self, "Success", f"Imported '{filename}' successfully.")
         except Exception as e:
             QMessageBox.critical(self, "Error", f"Failed to import file:\n{e}")
@@ -268,6 +271,7 @@ class KeyButton(QPushButton):
     """Clean, minimal key button. Shows only key name; hover reveals config."""
 
     changed = Signal()
+    sounds_changed = Signal()
 
     HIGHLIGHT_DURATION_MS = 120
 
@@ -280,7 +284,9 @@ class KeyButton(QPushButton):
         self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
         self.setCursor(Qt.PointingHandCursor)
         self.setCheckable(False)
-        self._highlight_timer = None
+        self._highlight_timer = QTimer(self)
+        self._highlight_timer.setSingleShot(True)
+        self._highlight_timer.timeout.connect(self._update_style)
         self._update_style()
         self.clicked.connect(self._open_config)
 
@@ -335,12 +341,6 @@ class KeyButton(QPushButton):
 
     def highlight(self):
         """Temporarily highlight this key to show it was physically pressed."""
-        # Cancel any pending restore to avoid flicker on rapid presses
-        if self._highlight_timer is not None:
-            self._highlight_timer.stop()
-            self._highlight_timer = None
-
-        display_key = self._display_name()
         # Use a bold highlight colour – solid blue with white text
         self.setStyleSheet(f"""
             QPushButton {{
@@ -355,9 +355,7 @@ class KeyButton(QPushButton):
             }}
         """)
 
-        self._highlight_timer = QTimer(self)
-        self._highlight_timer.setSingleShot(True)
-        self._highlight_timer.timeout.connect(self._update_style)
+        # Restart the same timer; child QObjects otherwise accumulate forever.
         self._highlight_timer.start(self.HIGHLIGHT_DURATION_MS)
 
     def _tooltip_text(self):
@@ -380,9 +378,11 @@ class KeyButton(QPushButton):
 
     def _open_config(self):
         dlg = KeyConfigDialog(self.key, self.config, self)
+        dlg.sounds_changed.connect(self.sounds_changed.emit)
         if dlg.exec() == QDialog.Accepted:
             self._update_style()
             self.changed.emit()
+        dlg.deleteLater()
 
 
 # Realistic keyboard row definitions (each row: list of (key, width_factor))
@@ -426,6 +426,7 @@ class Dashboard(QWidget):
     """Main dashboard for key sound configuration."""
 
     settings_changed = Signal()
+    sounds_changed = Signal()
 
     def __init__(self, config_manager, parent=None):
         super().__init__(parent)
@@ -540,6 +541,7 @@ class Dashboard(QWidget):
             for key, wf in row_def:
                 btn = KeyButton(key, self.config, wf, self)
                 btn.changed.connect(self.settings_changed.emit)
+                btn.sounds_changed.connect(self.sounds_changed.emit)
                 self.key_buttons.append(btn)
                 self._key_map[key] = btn
                 row_layout.addWidget(btn, int(wf * 10))
@@ -550,6 +552,9 @@ class Dashboard(QWidget):
         self._key_map["left"] = self._arrow_left
         self._key_map["down"] = self._arrow_down
         self._key_map["right"] = self._arrow_right
+        for btn in (self._arrow_up, self._arrow_left, self._arrow_down, self._arrow_right):
+            btn.changed.connect(self.settings_changed.emit)
+            btn.sounds_changed.connect(self.sounds_changed.emit)
 
         keyboard_layout.addWidget(arrow_row_widget)
         content_layout.addWidget(keyboard_card)

@@ -97,6 +97,18 @@ def _base_cmd():
     return cmd
 
 
+def _build_env():
+    """Prefer Windows DLLs over same-named libraries from unrelated tools."""
+    env = os.environ.copy()
+    if sys.platform == "win32":
+        system_root = env.get("SystemRoot", r"C:\Windows")
+        system32 = os.path.join(system_root, "System32")
+        # Qt can use Windows' ICU. A foreign icuuc.dll on PATH (for example
+        # from Poppler) has a different ABI and breaks the packaged app.
+        env["PATH"] = system32 + os.pathsep + env.get("PATH", "")
+    return env
+
+
 def build_onedir():
     """Build in onedir mode (recommended).
 
@@ -108,7 +120,7 @@ def build_onedir():
     cmd = _base_cmd() + ["main.py"]
     print("Building ChicagoKeyboard (onedir mode)...")
     print(" ".join(cmd))
-    subprocess.run(cmd, check=True)
+    subprocess.run(cmd, check=True, env=_build_env())
 
     exe_path = os.path.join(PROJECT_DIR, "dist", "ChicagoKeyboard", "ChicagoKeyboard.exe")
     print(f"\nDone! Output: dist/ChicagoKeyboard/")
@@ -131,7 +143,7 @@ def build_onefile():
     cmd = _base_cmd() + ["--onefile", "main.py"]
     print("Building ChicagoKeyboard (onefile mode)...")
     print(" ".join(cmd))
-    subprocess.run(cmd, check=True)
+    subprocess.run(cmd, check=True, env=_build_env())
 
     exe_path = os.path.join(PROJECT_DIR, "dist", "ChicagoKeyboard.exe")
     print(f"\nDone! Output: dist/ChicagoKeyboard.exe")
